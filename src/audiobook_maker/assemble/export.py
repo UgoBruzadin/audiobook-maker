@@ -55,7 +55,7 @@ def export_m4b(
         with open(filelist, "w") as f:
             for ch in chapters:
                 # FFmpeg concat demuxer format
-                escaped = ch.audio_path.replace("'", "'\\''")
+                escaped = str(Path(ch.audio_path).resolve()).replace("'", "'\\''")
                 f.write(f"file '{escaped}'\n")
 
         # Write chapter metadata file (FFmpeg metadata format)
@@ -142,7 +142,7 @@ def export_mp3(
         filelist = tmp / "filelist.txt"
         with open(filelist, "w") as f:
             for ch in chapters:
-                escaped = ch.audio_path.replace("'", "'\\''")
+                escaped = str(Path(ch.audio_path).resolve()).replace("'", "'\\''")
                 f.write(f"file '{escaped}'\n")
 
         # Concat and encode to MP3
