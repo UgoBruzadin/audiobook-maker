@@ -1,0 +1,12 @@
+.git
+.venv
+.pixi
+data
+projects
+outputs
+test_project
+**/__pycache__
+*.epub
+*.wav
+*.mp3
+*.m4b

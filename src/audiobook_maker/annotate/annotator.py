@@ -38,7 +38,7 @@ class AnnotationConfig:
     # Provider: "openai" (OpenAI-compatible API) or "bedrock" (Anthropic Bedrock)
     provider: str = "openai"
     llm_base_url: str = "http://localhost:8000/v1"
-    llm_model: str = "qwen3-30b"
+    llm_model: str = "qwen3-30b"   # e.g. "claude-opus-5-5" with provider="anthropic"
     llm_api_key: str = "not-needed"
     aws_region: str = "us-east-1"
     max_chunk_chars: int = 3000
@@ -203,16 +203,25 @@ def _call_llm(client, config: AnnotationConfig, user_prompt: str) -> list[dict]:
 
 def _call_provider(client, config: AnnotationConfig, user_prompt: str) -> str:
     """Dispatch to the right API based on provider. Returns response text."""
-    if config.provider in ("bedrock", "anthropic"):
+    if config.provider == "anthropic":
+        # Current Claude models reject temperature/top_p and may return thinking blocks before the text.
+        response = client.beta.messages.create(
+            model=config.llm_model,
+            max_tokens=config.max_tokens,
+            system=SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": user_prompt}],
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+        return _text_of(response)
+    if config.provider == "bedrock":
         response = client.messages.create(
             model=config.llm_model,
             max_tokens=config.max_tokens,
-            temperature=config.temperature,
-            top_p=config.top_p,
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": user_prompt}],
         )
-        return response.content[0].text.strip()
+        return _text_of(response)
     else:
         response = client.chat.completions.create(
             model=config.llm_model,
@@ -225,6 +234,13 @@ def _call_provider(client, config: AnnotationConfig, user_prompt: str) -> str:
             max_tokens=config.max_tokens,
         )
         return response.choices[0].message.content.strip()
+
+
+def _text_of(response) -> str:
+    """The text of a Claude response (skips thinking blocks); raises on a refusal so the call is retried."""
+    if response.stop_reason == "refusal":
+        raise RuntimeError("the model declined this chunk")
+    return "".join(b.text for b in response.content if b.type == "text").strip()
 
 
 def _parse_json_response(content: str) -> list[dict]:

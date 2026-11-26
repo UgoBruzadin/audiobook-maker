@@ -48,6 +48,8 @@ def synthesize_script(
     voice_map: dict[str, VoiceConfig],
     output_dir: str | Path,
     config: SynthesisConfig | None = None,
+    engine=None,
+    progress=None,
 ) -> list[RenderedEntry]:
     """
     Render an annotated script to audio files.
@@ -60,6 +62,8 @@ def synthesize_script(
         voice_map: Speaker ID → VoiceConfig mapping.
         output_dir: Directory for output WAV files.
         config: Synthesis configuration.
+        engine: An already-loaded TTSEngine to reuse (skips loading config.engine_name).
+        progress: Optional callback progress(done, total) after each entry.
 
     Returns:
         List of RenderedEntry with paths to rendered audio.
@@ -71,7 +75,8 @@ def synthesize_script(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Load engine
-    engine = get_engine(config.engine_name, **config.engine_kwargs)
+    if engine is None:
+        engine = get_engine(config.engine_name, **config.engine_kwargs)
     sr = config.output_sample_rate or engine.sample_rate
 
     rendered = []
@@ -130,6 +135,8 @@ def synthesize_script(
 
         prev_speaker = entry.speaker
 
+        if progress is not None:
+            progress(i + 1, len(script))
         if (i + 1) % 50 == 0:
             print(f"  Rendered {i + 1}/{len(script)} entries...")
 

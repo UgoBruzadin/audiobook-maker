@@ -17,7 +17,27 @@ Multi-voice audiobook generator from EPUBs with character identification, voice 
 EPUB → Parse → Annotate (LLM) → Assign Voices → Synthesize → Export
 ```
 
-## Quick Start
+## Web app (easiest)
+
+A simple page: upload an EPUB, pick chapters, choose a narrator (or let an AI find the characters and
+give each one a voice), preview, and download a chaptered M4B or MP3.
+
+```bash
+docker compose up --build          # then open http://localhost:7860
+```
+
+- Needs Docker; for GPU speed, the NVIDIA Container Toolkit (delete the `deploy:` block in
+  `docker-compose.yml` to run on CPU).
+- Everything lives in `./data` (projects, finished books, downloaded models).
+- **Full cast** needs an LLM: set `ANTHROPIC_API_KEY` (default model `claude-opus-5-5`), or point
+  `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` at any OpenAI-compatible server.
+- Default voices come from Kokoro-82M (Apache-2.0). Add XTTS v2 with
+  `docker compose build --build-arg EXTRAS=app,xtts` (XTTS's model license is non-commercial).
+
+Without Docker: `pip install -e ".[app]"` (Python 3.10-3.11, plus ffmpeg), then run the app command
+from `pyproject.toml` (`audiobook-maker-app`).
+
+## Quick Start (CLI)
 
 ```bash
 pixi install
@@ -46,6 +66,7 @@ src/audiobook_maker/
 │   └── finetune/   # Style tuning per character
 ├── synthesize/     # Annotated script + voice map → audio
 ├── assemble/       # Chapters → M4B with metadata, pauses, transitions
+├── app/            # Web UI (Gradio) and the pipeline it runs
 └── __main__.py     # CLI orchestration
 ```
 
@@ -67,8 +88,8 @@ Each line in the annotated script:
 |-----------|------|
 | EPUB parsing | ebooklib + BeautifulSoup4 |
 | Sentence splitting | NLTK sent_tokenize |
-| Speaker attribution | LLM (OpenAI-compatible API) |
-| TTS engine | XTTS v2 (Coqui TTS) |
+| Speaker attribution | LLM (Claude via the Anthropic API, or any OpenAI-compatible API) |
+| TTS engine | Kokoro-82M (app default), XTTS v2 (Coqui TTS), Qwen3-TTS |
 | Audio export | FFmpeg + mutagen |
 
 ## Requirements

@@ -1,0 +1,22 @@
+services:
+  audiobook-maker:
+    build: .
+    image: audiobook-maker:latest
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./data:/data            # projects, finished audiobooks, downloaded models
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}   # for "Full cast" with Claude
+      - LLM_MODEL=${LLM_MODEL:-claude-opus-5-5}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}             # or a local OpenAI-compatible server
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    restart: unless-stopped
+    # GPU (NVIDIA). Delete this block to run on CPU.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

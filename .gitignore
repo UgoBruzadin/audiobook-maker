@@ -36,3 +36,6 @@ Thumbs.db
 test_project/
 src/audiobook_maker/epubs/
 logs/
+
+# App data
+data/
